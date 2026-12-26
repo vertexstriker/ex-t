@@ -1,0 +1,13 @@
+# Lets Render (render.com) set up ex-t with a permanent disk and a public link.
+services:
+  - type: web
+    name: ex-t
+    runtime: docker
+    plan: starter
+    disk: { name: data, mountPath: /data, sizeGB: 1 }
+    envVars:
+      - { key: ANTHROPIC_API_KEY, sync: false }
+      - { key: SIGNUP_CODE, sync: false }
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: DAILY_MESSAGES, value: "100" }
+      - { key: DAILY_TOTAL, value: "1000" }
