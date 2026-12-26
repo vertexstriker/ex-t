@@ -2,7 +2,15 @@
   "name": "ex-t",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server.js", "reset-password": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env reset-password.js" },
-  "dependencies": { "@anthropic-ai/sdk": "^1.25.0" }
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "reset-password": "node --env-file-if-exists=.env reset-password.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "pg": "^8.23.1"
+  }
 }

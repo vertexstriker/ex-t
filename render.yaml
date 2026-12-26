@@ -1,14 +1,15 @@
-# Lets Render (render.com) set up ex-t with a permanent disk and a public link.
+# Lets Render (render.com) run ex-t on its free plan. Accounts and chats live in a separate Postgres database.
 services:
   - type: web
     name: ex-t
     runtime: docker
+    plan: free
+    region: oregon
     healthCheckPath: /
-    plan: 0.5c-512mb
-    disk: { name: data, mountPath: /data, sizeGB: 1 }
     envVars:
       - { key: ANTHROPIC_API_KEY, sync: false }
+      - { key: DATABASE_URL, sync: false }
       - { key: SIGNUP_CODE, sync: false }
       - { key: TRUST_PROXY, value: "1" }
-      - { key: DAILY_MESSAGES, value: "100" }
-      - { key: DAILY_TOTAL, value: "1000" }
+      - { key: DAILY_MESSAGES, value: "50" }
+      - { key: DAILY_TOTAL, value: "200" }
