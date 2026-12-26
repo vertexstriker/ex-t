@@ -305,6 +305,7 @@ const PROBLEM = {
   sampling_disabled: ["AI replies aren't available for this account or organization.", false],
   session_expired: ['Your session ended. Sign in again, then retry.', true],
   prompt_too_large: ['That message is too long. Shorten it or attach less, then send it again.', false],
+  not_ready: ["ex-t can't reply yet because its setup isn't finished. Your message is saved, so you can retry later.", true],
   refused: ["The AI declined to answer this one. Edit your message and try a different question.", false],
   empty_completion: ['No reply came back. Try rephrasing your message.', true],
   image_rejected: ["One of the images couldn't be read. Edit your message and attach a different one.", false],

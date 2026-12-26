@@ -10,6 +10,8 @@ Needs Node 22.13 or later and a Postgres database (15 or later).
 3. `npm start`, then open http://localhost:3000 and sign up with an email and password.
 
 ## Free hosting: Render and Neon
+`render.yaml` starts with Render's own free database, which **expires 30 days after it is created**. Use Neon, as below, to keep accounts and chats permanently.
+
 1. On neon.com create a free project in AWS US West (Oregon) and copy its connection string.
 2. On render.com choose New > Blueprint and pick this repository. `render.yaml` uses the free plan.
 3. On the site's Environment page set `DATABASE_URL`, `ANTHROPIC_API_KEY` and `SIGNUP_CODE`.

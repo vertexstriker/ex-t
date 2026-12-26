@@ -9,8 +9,9 @@ import { pool, connect, rows, row, change, hashPassword } from './db.js';
 const env = process.env, PORT = +env.PORT || 3000, DAILY = +env.DAILY_MESSAGES || 50, DAILY_ALL = +env.DAILY_TOTAL || 200;
 const PUBLIC = path.join(import.meta.dirname, 'public');
 const MODEL = env.MODEL || 'claude-haiku-5-5', QUOTA = (+env.STORAGE_MB || 25) * 1e6; // storage per person
-if (!env.ANTHROPIC_API_KEY) { console.error('Set ANTHROPIC_API_KEY in .env before starting.'); process.exit(1); }
-const ai = new Anthropic();
+const ready = !!env.ANTHROPIC_API_KEY?.trim();
+if (!ready) console.log('No ANTHROPIC_API_KEY yet: people can sign in, but ex-t cannot reply until it is set.');
+const ai = ready && new Anthropic({ apiKey: env.ANTHROPIC_API_KEY.trim() });
 
 class Fail extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 const digest = t => createHash('sha256').update(t).digest('hex');
@@ -71,6 +72,7 @@ const save = (user, col, id, text) => change(user.id, async sql => {
 });
 
 async function spend(user, kind) {
+  if (!ready) throw new Fail(503, 'not_ready');
   const day = new Date().toISOString().slice(0, 10);
   const used = async id => (await row('INSERT INTO usage VALUES($1,$2,$3,1) ON CONFLICT(uid,day,kind) DO UPDATE SET n=usage.n+1 RETURNING n', id, day, kind)).n;
   if (await used(user.id) > DAILY) throw new Fail(429, 'usage_limit');
