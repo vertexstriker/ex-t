@@ -12,7 +12,9 @@ CREATE TABLE IF NOT EXISTS users(id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS docs(uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, col TEXT, id TEXT, body TEXT NOT NULL, PRIMARY KEY(uid, col, id));
 CREATE TABLE IF NOT EXISTS deleted(uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, chat TEXT, PRIMARY KEY(uid, chat));
-CREATE TABLE IF NOT EXISTS usage(uid INTEGER, day TEXT, kind TEXT, n INTEGER NOT NULL, PRIMARY KEY(uid, day, kind));`;
+CREATE TABLE IF NOT EXISTS usage(uid INTEGER, day TEXT, kind TEXT, n INTEGER NOT NULL, PRIMARY KEY(uid, day, kind));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google TEXT UNIQUE;
+ALTER TABLE users ALTER COLUMN salt DROP NOT NULL, ALTER COLUMN hash DROP NOT NULL;`; // people who sign in with Google have no password
 export async function connect() {
   for (let i = 1; ; i++) {
     try { return await pool.query(TABLES); } catch (e) {

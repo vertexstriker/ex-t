@@ -26,3 +26,8 @@ The microphone button uses the speech recognition built into the browser, which 
 People sign up with an email and password and stay signed in for 30 days after their last visit. Emails are not verified, and there is no "forgot password" email. To reset someone's password, run `npm run reset-password -- their@email.com` on any computer with this code and a `.env` holding `DATABASE_URL`.
 
 Sign-up is open unless you set `SIGNUP_CODE`. `DAILY_MESSAGES` and `DAILY_TOTAL` cap how many messages you can be charged for, and `STORAGE_MB` how much each person can store. `MODEL` picks a different AI model.
+
+## Sign in with Google
+1. In https://console.cloud.google.com create a project, then set up the Google Auth Platform with the audience **External**, and publish the app.
+2. Create an OAuth client of type **Web application**. Under **Authorized redirect URIs** add your site address with a slash at the end, such as `https://ex-t.onrender.com/`.
+3. Put the client ID in `GOOGLE_CLIENT_ID` and restart. The client secret is not used.

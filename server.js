@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
+import * as google from './google.js';
 import { RULES } from './rules.js';
 import { pool, connect, rows, row, change, hashPassword } from './db.js';
 
@@ -23,7 +24,8 @@ async function body(req, max) {
   for await (const c of req) { if ((n += c.length) > max) throw new Fail(413, 'prompt_too_large'); parts.push(c); }
   try { return JSON.parse(Buffer.concat(parts)); } catch { throw new Fail(400, 'invalid_request'); }
 }
-const cookie = (req, v, age) => `sid=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`;
+const https = req => req.headers['x-forwarded-proto']?.split(',')[0].trim() === 'https';
+const cookie = (req, v, age, name = 'sid') => `${name}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${https(req) ? '; Secure' : ''}`;
 
 // A signed-in tab always says whose account it shows, so it can't write into another one after an account switch.
 const owns = (req, u) => { if (req.headers['x-user'] !== String(u.id)) throw new Fail(401, 'session_expired'); return u; };
@@ -52,12 +54,38 @@ async function account(req, res, create) {
   } else {
     count('login ' + email, 10); count('from ' + address(req), 60);
     const hash = await hashPassword(password, user?.salt || Buffer.alloc(16)); // same work whether or not the account exists
-    if (!user || !timingSafeEqual(hash, user.hash)) throw new Fail(401, 'bad_login');
+    if (!user?.hash || !timingSafeEqual(hash, user.hash)) throw new Fail(401, 'bad_login');
     tries.delete('login ' + email);
   }
+  await begin(req, res, user);
+}
+async function begin(req, res, user) {
   const t = randomBytes(32).toString('base64url');
   await rows('INSERT INTO sessions VALUES($1,$2,$3)', digest(t), user.id, Date.now() + LIFE);
   json(res, 200, { ok: true }, { 'set-cookie': cookie(req, t, DAYS * 86400) });
+}
+// The nonce ties Google's answer to the browser that asked for it.
+function toGoogle(req, res) {
+  const nonce = randomBytes(24).toString('base64url');
+  res.writeHead(302, { location: google.start(`${https(req) ? 'https' : 'http'}://${req.headers.host}`, nonce), 'set-cookie': cookie(req, nonce, 900, 'gn'), 'cache-control': 'no-store' });
+  res.end();
+}
+async function fromGoogle(req, res) {
+  const { token: proof } = await body(req, 1e4);
+  count('from ' + address(req), 60);
+  const who = await google.check(proof, /(?:^|;\s*)gn=([\w-]+)/.exec(req.headers.cookie || '')?.[1]);
+  if (!who) throw new Fail(401, 'google_failed');
+  let user = await row('SELECT id FROM users WHERE google=$1', who.sub);
+  if (!user) {
+    // Emails given with a password are never checked, so such an account is not handed over or shared on a matching email.
+    if (await row('SELECT 1 FROM users WHERE email=$1', who.email)) throw new Fail(409, 'has_password');
+    if (env.SIGNUP_CODE) throw new Fail(403, 'need_code');
+    count('signup ' + address(req), 20);
+    user = await row('INSERT INTO users(email,google,created) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id', who.email, who.sub, Date.now())
+      || await row('SELECT id FROM users WHERE google=$1', who.sub);
+    if (!user) throw new Fail(409, 'has_password');
+  }
+  await begin(req, res, user);
 }
 // Removes a chat with its messages and files in one step, and remembers that it is gone so a late save can't revive it.
 const deleteChat = (user, id) => change(user.id, async sql => {
@@ -155,7 +183,9 @@ const server = http.createServer(async (req, res) => {
     if (m !== 'GET' && req.headers['x-ext'] !== '1') throw new Fail(403, 'forbidden');
     if (m === 'POST' && at === '/api/login') return await account(req, res, false);
     if (m === 'POST' && at === '/api/signup') return await account(req, res, true);
-    if (m === 'GET' && at === '/api/options') return json(res, 200, { code: !!env.SIGNUP_CODE });
+    if (m === 'GET' && at === '/api/options') return json(res, 200, { code: !!env.SIGNUP_CODE, google: !!google.CLIENT });
+    if (google.CLIENT && m === 'GET' && at === '/api/google') return toGoogle(req, res);
+    if (google.CLIENT && m === 'POST' && at === '/api/google') return await fromGoogle(req, res);
     const user = await signedIn(req);
     if (m === 'GET' && at === '/api/me') { // each visit keeps the sign-in going for another 30 days
       const t = token(req); await rows('UPDATE sessions SET expires=$1 WHERE token=$2', Date.now() + LIFE, digest(t));

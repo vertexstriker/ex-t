@@ -63,8 +63,13 @@ window.ext = (() => {
 
   /* Sign in */
   const SAY = { bad_login: "That email and password don't match.", bad_email: 'Enter a valid email address.', bad_password: 'Use a password of at least 8 characters.', bad_code: "That invite code isn't right.", taken: 'An account already uses that email. Log in instead.', slow_down: 'Too many attempts. Wait 15 minutes, then try again.' };
+  Object.assign(SAY, { google_failed: "Google sign-in didn't finish. Try again.", has_password: 'That email already has an ex-t password. Log in with it instead.', need_code: 'New accounts need an invite code. Sign up with your email instead.' });
+  // Google sends people back with their proof after the # in the address. Take it out of the address at once.
+  const back = /^#/.test(location.hash) ? new URLSearchParams(location.hash.slice(1)) : new URLSearchParams();
+  const proof = back.get('id_token'), refused = back.get('error');
+  if (proof || refused) history.replaceState(null, '', location.pathname);
   let joining = false, needCode = false;
-  function gate() {
+  function gate(note) {
     const $ = i => document.getElementById(i), d = $('gate');
     const draw = () => {
       $('gTitle').textContent = joining ? 'Create your account' : 'Welcome back';
@@ -84,14 +89,16 @@ window.ext = (() => {
       catch (x) { $('gErr').textContent = SAY[x.code] || "ex-t can't be reached. Try again."; }
       $('gGo').disabled = false;
     };
-    draw(); if (!d.open) d.showModal();
+    draw(); if (note) $('gErr').textContent = note; if (!d.open) d.showModal();
     $('gMail').focus();
-    get('/api/options').then(o => { needCode = o.code; $('gCodeRow').hidden = !joining || !needCode; }).catch(() => {});
+    get('/api/options').then(o => { needCode = o.code; $('gAlt').hidden = !o.google; $('gCodeRow').hidden = !joining || !needCode; }).catch(() => {});
   }
   addEventListener('DOMContentLoaded', async () => {
+    let note = refused && refused !== 'access_denied' ? SAY.google_failed : '';
+    if (proof) try { await post('/api/google', { token: proof }); } catch (e) { note = SAY[e.code] || "ex-t can't be reached. Try again."; }
     try { me = await get('/api/me'); } catch (e) {
       if (e?.code !== 'session_expired') { document.getElementById('storeNote').textContent = "ex-t can't be reached. Reload to try again."; if (e?.code === 'unavailable') return; }
-      return gate();
+      return gate(note);
     }
     enter();
   });

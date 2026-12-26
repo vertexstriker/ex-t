@@ -227,3 +227,5 @@ main:not(.home) #recent,main:not(.home) #snowBtn,.paged #snowBtn{display:none}.u
 #gate .show{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:4px}#gate .show input{width:18px;height:18px;margin:0;accent-color:var(--hot)}
 #gGo{width:100%;min-height:48px;margin-top:12px;font-weight:600}#gGo:disabled{opacity:.6}
 #ghost svg.i{width:25px;height:25px}
+
+#gAlt p{margin:12px 0;text-align:center;font-size:14px;color:var(--dim,inherit)}#gAlt a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-weight:600;text-decoration:none}#gAlt a:hover{border-color:var(--ink)}
