@@ -1,4 +1,4 @@
-// Projects, library and ideas pages, the recent items on the start screen, dictation and the holiday snow.
+// Projects, library and ideas pages, the recent items on the start screen, and dictation.
 const Views = (() => {
   const IDEAS = [
     ['Learn', 'bulb', ['Explain the quadratic formula with a worked example', 'Quiz me on world capitals, one question at a time', 'Explain how vaccines work to a ten-year-old']],
@@ -84,25 +84,3 @@ const Views = (() => {
   b.onclick = () => { if (state !== 'idle') return void d.stop().catch(() => {}); base = box.value; d.start().catch(() => {}); };
   $('form').addEventListener('submit', () => { if (state !== 'idle') d.stop().catch(() => {}); base = ''; }, true);
 })();
-
-/* Snow, 15 December to 2 January */
-const festive = (d => (d.getMonth() === 11 && d.getDate() >= 15) || (d.getMonth() === 0 && d.getDate() <= 2))(new Date());
-if (festive) {
-  const c = $('snow'), g = c.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let on = true, flakes = [], last = 0;
-  try { on = localStorage.getItem('ext-snow') !== 'off'; } catch {}
-  const main = document.querySelector('main');
-  const size = () => { const k = devicePixelRatio || 1; c.width = main.clientWidth * k; c.height = main.clientHeight * k; g.setTransform(k, 0, 0, k, 0, 0); flakes = Array.from({ length: Math.min(130, main.clientWidth * main.clientHeight / 7000 | 0) }, () => ({ x: Math.random() * main.clientWidth, y: Math.random() * main.clientHeight, r: 1 + Math.random() * 1.4, v: 8 + Math.random() * 16, p: Math.random() * 7 })); paint(0); };
-  function paint(dt) {
-    const w = main.clientWidth, h = main.clientHeight;
-    g.clearRect(0, 0, w, h); g.fillStyle = document.documentElement.dataset.look === 'dark' ? '#6d86a3' : '#a9c6e8';
-    for (const f of flakes) { f.y += f.v * dt; f.p += dt; f.x += Math.sin(f.p) * 6 * dt; if (f.y > h) { f.y = -4; f.x = Math.random() * w; } g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); }
-  }
-  const visible = () => on && main.classList.contains('home') && !main.classList.contains('paged');
-  const tick = t => { if (visible() && !document.hidden) { if (t - last > 33) { paint(Math.min(.1, (t - last) / 1000)); last = t; } } requestAnimationFrame(tick); };
-  const sync = () => { c.hidden = !on; $('snowBtn').setAttribute('aria-pressed', on); $('snowBtn').setAttribute('aria-label', on ? 'Stop the snow' : 'Let it snow'); };
-  $('snowBtn').hidden = false;
-  $('snowBtn').onclick = () => { on = !on; try { localStorage.setItem('ext-snow', on ? 'on' : 'off'); } catch {} sync(); if (on) paint(0); };
-  sync(); const fit = new ResizeObserver(size); fit.observe(main);
-  if (!still) requestAnimationFrame(tick);
-}
